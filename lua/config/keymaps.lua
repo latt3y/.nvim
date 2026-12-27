@@ -1,63 +1,76 @@
-local keymap = vim.keymap;
+local map = vim.keymap.set
 
-keymap.set("n", "<leader>pv", vim.cmd.Ex)
--- move the highlighted text
-keymap.set("v", "J", ":m '>+1<CR>gv=gv")
-keymap.set("v", "K", ":m '<-2<CR>gv=gv")
+-- Telescope loads on the first picker instead of at startup.
+local function picker(name, opts)
+	return function()
+		require("telescope.builtin")[name](vim.deepcopy(opts))
+	end
+end
 
--- When searching for terms, keep cursor in the middle of the editor
-vim.keymap.set("n", "n", "nzzzv")
-vim.keymap.set("n", "N", "Nzzzv")
+map("n", "<leader>ff", picker("find_files", {
+	no_ignore = true,
+	hidden = true,
+	find_command = {
+		"rg",
+		"--files",
+		"--color", "never",
+		-- Use '**/*' to completely block the folder and all its subdirectories:
+		"--glob", "!**/node_modules/**/*",
+		"--glob", "!**/vendor/**/*",
+		"--glob", "!**/.git/**/*",
+		"--glob", "!**/.next/**/*",
+		"--glob", "!**/build/**/*",
+		"--glob", "!**/dist/**/*",
+		"--glob", "!**/__pycache__/**/*",
+		"--glob", "!**/.venv/**/*",
+		"--glob", "!**/.gradle/**/*",
+		"--glob", "!**/target/**/*",
+		-- Laravel's compiled views/cache/sessions: over half the list otherwise.
+		"--glob", "!**/storage/framework/**/*",
+		-- no_ignore skips .gitignore, so block git worktrees explicitly
+		-- (otherwise every project file shows up once per worktree).
+		"--glob", "!**/.claude/worktrees/**/*",
+	},
+}), { desc = "Find all files" })
+map("n", "<leader>fg", picker("git_files"), { desc = "Git files" })
+map("n", "<leader>fo", picker("oldfiles"), { desc = "Recent files" })
+map("n", "<leader>fp", picker("buffers"), { desc = "Buffers" })
+map("n", "<leader>fs", picker("live_grep"), { desc = "Live grep" })
+map("n", "<leader>fw", picker("grep_string"), { desc = "Grep word under cursor" })
+map("n", "<leader>fr", picker("resume"), { desc = "Resume last picker" })
+map("n", "<leader>fh", picker("help_tags"), { desc = "Help" })
+map("n", "<leader>en", picker("find_files", { cwd = vim.fn.stdpath("config") }), { desc = "Edit nvim config" })
 
--- ====  window ====
--- create window horizontally
-vim.keymap.set("n", '<leader>wl', '<C-w>v')
--- create window vertically
-vim.keymap.set("n", '<leader>wb', '<C-w>s')
--- close current window
-vim.keymap.set("n", '<leader>wq', '<C-w>c')
--- close all other windows besides the current one
-vim.keymap.set("n", '<leader>wo', '<C-w>o')
+map("n", "<leader>bs", ":buffer ", { desc = "Switch buffer" })
+map("n", "<leader>pv", "<cmd>Ex<CR>", { desc = "Netrw" })
+-- Netrw takes <C-l> for refresh only while nothing else maps to it; this frees <C-l> for the AI chat.
+map("n", "<leader>nr", "<Plug>NetrwRefresh", { desc = "Netrw refresh" })
+map("n", "<leader>x", "<cmd>wq<CR>", { desc = "Write and quit" })
+map("n", "<leader>qq", "<cmd>q<CR>", { desc = "Quit" })
+map("n", "<leader>sp", ":%s/", { desc = "Substitute in file" })
+map("n", "<leader><leader>", "<cmd>source %<CR>", { desc = "Source file" })
+-- Visual P replaces the selection without yanking it (and works at end of line).
+map("x", "p", "P")
 
--- navigate between windows
-vim.keymap.set("n", '<leader>l', '<C-w>l')
-vim.keymap.set("n", '<leader>h', '<C-w>h')
-vim.keymap.set("n", '<leader>j', '<C-w>j')
-vim.keymap.set("n", '<leader>k', '<C-w>k')
+map("n", "<leader>wl", "<C-w>v", { desc = "Split right" })
+map("n", "<leader>wb", "<C-w>s", { desc = "Split below" })
+map("n", "<leader>wo", "<C-w>o", { desc = "Only this window" })
+map("n", "<leader>wq", "<C-w>q", { desc = "Close window" })
+map("n", "<leader>w=", "<C-w>=", { desc = "Equalize windows" })
 
--- go to previous/next file in buffer 
--- pf - prevous file
-vim.keymap.set("n", "<leader>pf", ":bprevious<CR>")
--- nf - next file
-vim.keymap.set("n", "<leader>nf", ":bnext<CR>")
+map("n", "<leader>l", "<C-w>l")
+map("n", "<leader>h", "<C-w>h")
+map("n", "<leader>k", "<C-w>k")
+map("n", "<leader>j", "<C-w>j")
 
--- ==== find files ====
-keymap.set("n", "<leader><leader>", "<cmd>source %<CR>")
-keymap.set("n", "<leader>ff", require("telescope.builtin").find_files, {});
-keymap.set("n", "<leader>fg", require("telescope.builtin").git_files, {});
-keymap.set("n", "<leader>fp", require("telescope.builtin").buffers, {});
-keymap.set("n", "<leader>fs", require("telescope.builtin").live_grep, {});
-keymap.set("n", "<leader>en", function()
-  require("telescope.builtin").find_files {
-    cmd = vim.fn.stdpath("config")
-  }
-end)
+map("x", "J", ":m '>+1<CR>gv=gv", { silent = true })
+map("x", "K", ":m '<-2<CR>gv=gv", { silent = true })
 
-keymap.set("n", "<leader>en", function()
-  require("telescope.builtin").find_files {
-    cmd = vim.fn.stdpath("config")
-  }
-end)
+map("n", "<leader>gs", "<cmd>Git<CR>", { desc = "Git status" })
+map("n", "<leader>gb", "<cmd>Git blame<CR>", { desc = "Git blame" })
+map("n", "<leader>gd", "<cmd>Gvdiffsplit<CR>", { desc = "Git diff file" })
 
--- delete without saving it into the buffer
-vim.keymap.set({"n", "v"}, "<leader>d", [["_d]])
-
--- Better indenting in Visual mode
-vim.keymap.set('v', '>', ">gv")
-vim.keymap.set('v', '<', "<gv")
-
--- lsp keymap!
-vim.keymap.set('n', 'grn', vim.lsp.buf.rename)
-vim.keymap.set('n', 'gra', vim.lsp.buf.code_action)
-vim.keymap.set('n', 'grr', vim.lsp.buf.references)
-vim.keymap.set('i', '<C-s>', vim.lsp.buf.signature_help)
+map("n", "<left>", '<cmd>echo "Use h to move!!"<CR>')
+map("n", "<right>", '<cmd>echo "Use l to move!!"<CR>')
+map("n", "<up>", '<cmd>echo "Use k to move!!"<CR>')
+map("n", "<down>", '<cmd>echo "Use j to move!!"<CR>')
